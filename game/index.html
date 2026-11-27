@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora Flight: Ring Run</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #0b1c2c; height: 100%;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+  #scene { position: fixed; inset: 0; display: block; }
+  .hud { position: fixed; z-index: 5; color: #d9f7e3; pointer-events: none;
+    text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+  #hud-left { top: 18px; left: 20px; display: flex; gap: 10px; }
+  #hud-right { top: 18px; right: 20px; display: flex; gap: 10px; }
+  .gauge-box { background: rgba(4, 22, 18, .62); border: 1px solid rgba(94, 234, 160, .55);
+    border-radius: 8px; padding: 7px 13px 8px; min-width: 86px; text-align: center; }
+  .gauge-box .label { font-size: 11px; letter-spacing: 2.5px; color: #5eeaa0; font-weight: 700; }
+  .gauge-box .value { font-size: 27px; font-weight: 700; color: #eafff2; line-height: 1.15;
+    font-variant-numeric: tabular-nums; }
+  .gauge-box .unit { font-size: 11px; color: #9fd8b6; letter-spacing: 1px; }
+  #hud-score .value { color: #ffd75e; }
+  #hud-time .value { color: #8fd8ff; }
+  #crosshair { top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 30px;
+    color: rgba(140, 255, 190, .75); font-weight: 300; }
+  #message { top: 24%; left: 50%; transform: translateX(-50%); font-size: 34px; font-weight: 800;
+    letter-spacing: 2px; color: #ffd75e; opacity: 0; transition: opacity .25s; text-align: center; }
+  #panel-canvas { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 6;
+    pointer-events: none; }
+  #cockpit-canvas { position: fixed; inset: 0; z-index: 7; pointer-events: none; display: none; }
+  .screen { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; color: #eafff2;
+    background: radial-gradient(ellipse at center, rgba(6,30,44,.25) 0%, rgba(3,14,24,.72) 100%); }
+  .screen h1 { font-size: 58px; margin: 0 0 6px; letter-spacing: 3px; color: #ffffff;
+    text-shadow: 0 0 22px rgba(94,234,160,.65), 0 3px 0 rgba(0,0,0,.35); }
+  .screen h1 .accent { color: #ffd75e; }
+  .screen p.tagline { font-size: 19px; margin: 0 0 22px; color: #bfe9d2; letter-spacing: 1px; }
+  .screen .card { background: rgba(4, 24, 20, .78); border: 1px solid rgba(94,234,160,.5);
+    border-radius: 12px; padding: 16px 30px; font-size: 16px; line-height: 1.85; color: #d9f7e3; }
+  .screen .card b { color: #ffd75e; font-weight: 700; }
+  .screen .prompt { margin-top: 24px; font-size: 21px; font-weight: 700; letter-spacing: 2px;
+    color: #5eeaa0; animation: pulse 1.4s ease-in-out infinite; }
+  .screen .final-score { font-size: 74px; font-weight: 800; color: #ffd75e; line-height: 1.1;
+    text-shadow: 0 0 26px rgba(255,215,94,.5); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+  #start-screen.shot-banner, #end-screen.shot-banner { justify-content: flex-start;
+    background: none; padding-top: 26px; }
+  #start-screen.shot-banner .card, #start-screen.shot-banner .prompt { display: none; }
+  #end-screen.shot-banner { justify-content: center; background: rgba(3,14,24,.45); }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div class="hud" id="hud-left">
+  <div class="gauge-box" id="hud-alt"><div class="label">ALTITUDE</div><div class="value">0</div><div class="unit">FEET</div></div>
+  <div class="gauge-box" id="hud-spd"><div class="label">SPEED</div><div class="value">0</div><div class="unit">KNOTS</div></div>
+  <div class="gauge-box" id="hud-hdg"><div class="label">HEADING</div><div class="value">000&deg;</div><div class="unit">MAGNETIC</div></div>
+</div>
+<div class="hud" id="hud-right">
+  <div class="gauge-box" id="hud-score"><div class="label">SCORE</div><div class="value">0</div><div class="unit">POINTS</div></div>
+  <div class="gauge-box" id="hud-time"><div class="label">TIME</div><div class="value">60</div><div class="unit">SECONDS</div></div>
+</div>
+<div class="hud" id="crosshair">+</div>
+<div class="hud" id="message"></div>
+<canvas id="panel-canvas" width="460" height="118"></canvas>
+<canvas id="cockpit-canvas" width="1600" height="1000"></canvas>
+
+<div class="screen" id="start-screen">
+  <h1>AURORA FLIGHT<br><span class="accent">RING RUN</span></h1>
+  <p class="tagline">Thread the glowing rings over Aurora Valley before the clock runs out.</p>
+  <div class="card">
+    <b>&uarr; / &darr;</b> pitch &nbsp;&middot;&nbsp; <b>&larr; / &rarr;</b> bank &amp; turn &nbsp;&middot;&nbsp; <b>W / S</b> throttle<br>
+    <b>C</b> cockpit view &nbsp;&middot;&nbsp; <b>R</b> restart &nbsp;&middot;&nbsp; each ring <b>+150 pts</b> and <b>+3 s</b>
+  </div>
+  <div class="prompt">PRESS ENTER OR CLICK TO TAKE OFF</div>
+</div>
+
+<div class="screen" id="end-screen" style="display:none">
+  <h1>FLIGHT <span class="accent">COMPLETE</span></h1>
+  <div class="final-score" id="final-score">0</div>
+  <p class="tagline" id="final-detail">Rings: 0 / 12</p>
+  <div class="prompt">PRESS R TO FLY AGAIN</div>
+</div>
+
+<script src="three.min.js"></script>
+<script src="src/random.js"></script>
+<script src="src/world.js"></script>
+<script src="src/instruments.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>
